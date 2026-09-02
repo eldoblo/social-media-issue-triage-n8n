@@ -1,0 +1,553 @@
+{
+  "name": "Social Media Issue Triage & Escalation — Starter Kit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "04f8e6ad-1cb4-414e-8a30-269e660fdf5f",
+      "name": "Run Triage",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "issue_summary",
+              "value": "[HYPOTHETICAL] A customer reports that a promotional code did not apply at checkout.",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "channel",
+              "value": "Instagram",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "market",
+              "value": "Market A",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "severity_signals",
+              "value": "One isolated report; no media interest or wider customer impact observed.",
+              "type": "string"
+            },
+            {
+              "id": "a5",
+              "name": "customer_impact",
+              "value": "single user",
+              "type": "string"
+            },
+            {
+              "id": "a6",
+              "name": "legal_or_safety_flag",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "a7",
+              "name": "media_interest",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "a8",
+              "name": "reported_at",
+              "value": "2026-09-02T11:30:00Z",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3de4a15b-67da-4353-b336-05553e3f58cb",
+      "name": "Example Issue Intake",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        272,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst item = $input.item.json;\nconst legalFlag = item.legal_or_safety_flag === true;\nconst impact = (item.customer_impact || '').toLowerCase().trim();\nconst mediaFlag = item.media_interest === true;\n\nlet risk_level;\nlet rationale;\n\nif (legalFlag || impact === 'widespread') {\n  risk_level = 'CRITICAL';\n  const reasons = [];\n  if (legalFlag) reasons.push('legal or safety flag is active');\n  if (impact === 'widespread') reasons.push('customer impact is widespread');\n  rationale = 'Escalated to CRITICAL because: ' + reasons.join(' and ') + '. Immediate leadership involvement required.';\n} else if (mediaFlag || impact === 'multiple users') {\n  risk_level = 'HIGH';\n  const reasons = [];\n  if (mediaFlag) reasons.push('media interest detected');\n  if (impact === 'multiple users') reasons.push('multiple users affected');\n  rationale = 'Escalated to HIGH because: ' + reasons.join(' and ') + '. Timely coordinated response required.';\n} else {\n  risk_level = 'STANDARD';\n  rationale = 'No legal flag, no widespread or multi-user impact, no media interest detected. Standard community response process applies.';\n}\n\nreturn {\n  json: {\n    ...item,\n    risk_level,\n    rationale,\n  },\n};\n"
+      },
+      "id": "27d5b070-daf6-42ca-8e8b-e82c74db9c11",
+      "name": "Assess Risk",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.risk_level }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "CRITICAL"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "CRITICAL"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.risk_level }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "HIGH"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "HIGH"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.risk_level }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "STANDARD"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "STANDARD"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Unclassified"
+        }
+      },
+      "id": "ac0d7bd0-d26c-42dc-9c88-2b0be1403d2e",
+      "name": "Route by Risk Level",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1280,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "escalation_owner",
+              "value": "Crisis Lead + Legal Counsel + Senior Leadership",
+              "type": "string"
+            },
+            {
+              "id": "c2",
+              "name": "target_response_time",
+              "value": "Immediate — begin assessment within minutes; holding statement within 30 minutes.",
+              "type": "string"
+            },
+            {
+              "id": "c3",
+              "name": "approval_required",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "c4",
+              "name": "response_guidance",
+              "value": "PAUSE all scheduled social content immediately. Convene crisis leads and legal/senior leadership. Prepare a holding statement draft for approval before any public communication. Document all decisions. Do NOT publish anything externally without written sign-off.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "f35271a4-6d25-4421-9580-d1f2ddb88318",
+      "name": "CRITICAL Escalation",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1552,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "id": "44c21cad-0859-4b4e-8a2e-3b76497a66cc",
+      "name": "Human Review Packet",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2080,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "h1",
+              "name": "escalation_owner",
+              "value": "Communications Lead",
+              "type": "string"
+            },
+            {
+              "id": "h2",
+              "name": "target_response_time",
+              "value": "Assess within 30 minutes; draft approved response within 2 hours.",
+              "type": "string"
+            },
+            {
+              "id": "h3",
+              "name": "approval_required",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "h4",
+              "name": "response_guidance",
+              "value": "Coordinate facts with relevant internal teams. Draft a measured response for review and approval before posting. Monitor for escalation signals (growing media interest, legal dimension). Do NOT publish anything externally without approval.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "bd7dd406-a0af-45b9-8f31-cfb13df93d34",
+      "name": "HIGH Escalation",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1552,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "escalation_owner",
+              "value": "Community or Social Lead",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "target_response_time",
+              "value": "Assess and respond within 4 business hours.",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "approval_required",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "s4",
+              "name": "response_guidance",
+              "value": "Use pre-approved messaging guidance for this issue type. If situation changes or escalates, re-run triage immediately. Approval still required before any external response.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "0898d029-37f1-43ae-bfb6-a7387fe48f1a",
+      "name": "STANDARD Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1552,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Social Media Issue Triage & Escalation — Starter Kit\n\n**IMPORTANT NOTICES:**\n\n- This is a neutral starter template for demonstration and training purposes only. It is NOT legal advice and does NOT constitute official policy.\n- Replace the hypothetical sample fields and timing targets in this workflow with your organisation's approved policy, legal guidance, and internal playbooks.\n- NEVER enter personal customer data, personally identifiable information (PII), or confidential incident details into this or any workflow template.\n- This workflow deliberately stops before any external communication. All paths require human review and approval before any action is taken.",
+        "height": 220,
+        "width": 680,
+        "color": 3
+      },
+      "id": "5a02670b-1a23-4c10-bbc9-bdd53cfc7d2f",
+      "name": "Starter Kit Notice",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        272,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Step 1 — Example Intake\n\nAll fields in the \"Example Issue Intake\" node are **hypothetical sample data** for demonstration only.\n\nReplace these fields with your organisation's real intake structure (e.g. form submission, ticketing system, monitoring alert). Remove or replace any fields that do not apply to your policy.",
+        "height": 200,
+        "width": 320,
+        "color": 5
+      },
+      "id": "a701dee4-6886-4e55-9ea8-de8fe354086e",
+      "name": "Intake Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        192,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Step 2 — Risk Classification\n\nThe \"Assess Risk\" code node classifies each issue as CRITICAL, HIGH, or STANDARD based on the intake signals.\n\nCRITICAL = legal/safety flag OR widespread customer impact.\nHIGH = media interest OR multiple users affected.\nSTANDARD = everything else.\n\nAdjust these thresholds to match your organisation's escalation policy.",
+        "height": 220,
+        "width": 320,
+        "color": 4
+      },
+      "id": "14e8e46d-4d17-4a1b-bd4f-839752edd51c",
+      "name": "Risk Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        416,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Steps 3–4 — Escalation Paths\n\nEach path adds: escalation_owner, target_response_time, approval_required, and response_guidance.\n\nThese are starting-point defaults. Replace owners, timing targets, and guidance text with your organisation's approved contacts and policy language before using in any live process.",
+        "height": 220,
+        "width": 320,
+        "color": 2
+      },
+      "id": "4efe393e-810c-482b-b260-66576e0ae380",
+      "name": "Paths Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        864,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Step 5 — Human Review Packet\n\nAll three escalation paths merge here. The output packet contains:\n\nissue_summary · channel · market · severity_signals · customer_impact · legal_or_safety_flag · media_interest · reported_at · risk_level · rationale · escalation_owner · target_response_time · approval_required · response_guidance\n\nNo data is sent externally. A human must review and act on this packet before any communication takes place.",
+        "height": 240,
+        "width": 320,
+        "color": 6
+      },
+      "id": "0c9b5400-7850-41f8-8760-1dc669e991f8",
+      "name": "Review Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        80
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Run Triage": {
+      "main": [
+        [
+          {
+            "node": "Example Issue Intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Example Issue Intake": {
+      "main": [
+        [
+          {
+            "node": "Assess Risk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assess Risk": {
+      "main": [
+        [
+          {
+            "node": "Route by Risk Level",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Risk Level": {
+      "main": [
+        [
+          {
+            "node": "CRITICAL Escalation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HIGH Escalation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "STANDARD Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CRITICAL Escalation": {
+      "main": [
+        [
+          {
+            "node": "Human Review Packet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HIGH Escalation": {
+      "main": [
+        [
+          {
+            "node": "Human Review Packet",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "STANDARD Response": {
+      "main": [
+        [
+          {
+            "node": "Human Review Packet",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [
+    {
+      "id": "daac9d72-29bb-4b27-9146-53d77bc0c899",
+      "name": "Intake",
+      "nodeIds": [
+        "3de4a15b-67da-4353-b336-05553e3f58cb"
+      ],
+      "description": "Hypothetical sample issue data — replace with your real intake source."
+    },
+    {
+      "id": "6e5bf1a3-4dbc-4b61-91e4-54a1b9aab1f3",
+      "name": "Risk Assessment",
+      "nodeIds": [
+        "27d5b070-daf6-42ca-8e8b-e82c74db9c11"
+      ],
+      "description": "Classifies the issue as CRITICAL, HIGH, or STANDARD with a rationale."
+    },
+    {
+      "id": "b9ace536-3040-461e-a5bc-129a5e672389",
+      "name": "CRITICAL Path",
+      "nodeIds": [
+        "f35271a4-6d25-4421-9580-d1f2ddb88318"
+      ],
+      "description": "Crisis lead + legal/senior leadership; immediate assessment; pause content and draft holding statement."
+    },
+    {
+      "id": "17d6a078-9954-42b0-b6db-ac46340199da",
+      "name": "HIGH Path",
+      "nodeIds": [
+        "bd7dd406-a0af-45b9-8f31-cfb13df93d34"
+      ],
+      "description": "Communications lead; assess within 30 minutes; coordinate facts and draft response for approval."
+    },
+    {
+      "id": "83f59b12-369f-4ef5-b077-3a5ebf9c9a1a",
+      "name": "STANDARD Path",
+      "nodeIds": [
+        "0898d029-37f1-43ae-bfb6-a7387fe48f1a"
+      ],
+      "description": "Community or social lead; assess within 4 business hours; respond using approved guidance."
+    },
+    {
+      "id": "ea05b97d-5332-4f20-bb6f-86076977cd8f",
+      "name": "Review Output",
+      "nodeIds": [
+        "44c21cad-0859-4b4e-8a2e-3b76497a66cc"
+      ],
+      "description": "Merges all paths into a single human review packet — no external communication."
+    }
+  ],
+  "tags": []
+}
