@@ -14,6 +14,6 @@ Three design choices were important:
 
 The repository includes the importable workflow, test cases for all three routes, adaptation guidance, and clear privacy boundaries. It uses hypothetical data and requires no credentials or external integrations.
 
-GitHub draft: REPLACE_WITH_DRAFT_PR_URL
+GitHub draft: https://github.com/eldoblo/social-media-issue-triage-n8n/pull/1
 
 Where does issue escalation most often slow down in practice: identifying the risk, finding the owner, or securing approval?
